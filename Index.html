@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumina AI • Future Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: 234 179 8;
+        }
+        
+        .tail-container {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .logo-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .chat-container {
+            scrollbar-width: thin;
+            scrollbar-color: #64748b #1e2937;
+        }
+        
+        .dark .chat-container {
+            scrollbar-color: #475569 #0f172a;
+        }
+
+        .message-bubble {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .streaming {
+            animation: pulse 1.5s infinite;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+        }
+        
+        .dark .glass {
+            background: rgba(15, 23, 42, 0.85);
+        }
+
+        .sidebar-link {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sidebar-link:hover {
+            transform: translateX(4px);
+        }
+
+        #loading {
+            transition: opacity 0.6s ease;
+        }
+    </style>
+</head>
+<body class="tail-container bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 min-h-screen flex flex-col overflow-hidden">
+    <!-- LOADER -->
+    <div id="loading" class="fixed inset-0 bg-white dark:bg-zinc-950 flex items-center justify-center z-[9999]">
+        <div class="flex flex-col items-center">
+            <div class="w-12 h-12 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mb-6"></div>
+            <div class="logo-font text-3xl font-semibold tracking-tighter text-yellow-500">LUMINA</div>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-2">Initializing future intelligence...</p>
+        </div>
+    </div>
+
+    <div class="flex flex-1 overflow-hidden" style="height: 100vh;">
+        <!-- SIDEBAR -->
+        <div id="sidebar" class="w-72 bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 flex flex-col transition-all duration-300 md:translate-x-0 fixed md:static inset-y-0 left-0 z-50 -translate-x-full">
+            <!-- Sidebar Header -->
+            <div class="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-2xl flex items-center justify-center text-white shadow-inner">
+                        <i class="fa-solid fa-brain text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="logo-font text-2xl font-semibold tracking-tighter text-yellow-500">LUMINA</span>
+                    </div>
+                </div>
+                <button onclick="toggleMobileSidebar()" 
+                        class="md:hidden w-9 h-9 flex items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- New Chat -->
+            <div class="p-4">
+                <button onclick="newChat()" 
+                        class="w-full flex items-center justify-center gap-x-2 bg-yellow-500 hover:bg-yellow-600 transition-colors text-white font-medium py-3.5 px-6 rounded-3xl text-sm shadow-lg shadow-yellow-500/30">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>New Conversation</span>
+                </button>
+            </div>
+
+            <!-- Chat History -->
+            <div class="flex-1 overflow-y-auto chat-container px-3 py-2" id="chat-list">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+                <!-- System Prompt Quick -->
+                <button onclick="openSystemPromptModal()" 
+                        class="w-full flex items-center gap-x-3 px-4 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-2xl text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                    <i class="fa-solid fa-sliders text-lg"></i>
+                    <span>System Prompt</span>
+                </button>
+                
+                <!-- Settings -->
+                <button onclick="openSettingsModal()" 
+                        class="w-full flex items-center gap-x-3 px-4 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-2xl text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                    <i class="fa-solid fa-gear text-lg"></i>
+                    <span>Settings &amp; API</span>
+                </button>
+
+                <!-- Dark Mode -->
+                <button onclick="toggleDarkMode()" 
+                        id="dark-toggle-btn"
+                        class="w-full flex items-center gap-x-3 px-4 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-2xl text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                    <i id="dark-icon" class="fa-solid fa-moon text-lg"></i>
+                    <span id="dark-text">Dark Mode</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN CHAT AREA -->
+        <div class="flex-1 flex flex-col min-w-0 relative">
+            
+            <!-- Top Bar -->
+            <div class="h-14 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 flex items-center justify-between z-30">
+                <div class="flex items-center gap-x-4">
+                    <!-- Mobile Hamburger -->
+                    <button onclick="toggleMobileSidebar()" 
+                            class="md:hidden w-9 h-9 flex items-center justify-center text-2xl text-zinc-400 hover:text-zinc-600">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    
+                    <div onclick="showCurrentChatTitle()" id="chat-title"
+                         class="font-medium text-lg cursor-pointer hover:text-yellow-500 transition-colors flex items-center gap-x-2">
+                        <!-- JS populated -->
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-6 text-zinc-400">
+                    <button onclick="renameCurrentChat()" 
+                            class="hover:text-yellow-500 transition-colors flex items-center gap-x-1.5 text-xs uppercase tracking-widest font-medium">
+                        <i class="fa-solid fa-pen text-sm"></i>
+                        <span class="hidden sm:inline">Rename</span>
+                    </button>
+                    
+                    <button onclick="deleteCurrentChat()" 
+                            class="hover:text-red-500 transition-colors flex items-center gap-x-1.5 text-xs uppercase tracking-widest font-medium">
+                        <i class="fa-solid fa-trash text-sm"></i>
+                        <span class="hidden sm:inline">Delete</span>
+                    </button>
+                    
+                    <div class="w-px h-6 bg-zinc-200 dark:bg-zinc-700"></div>
+                    
+                    <button onclick="openSettingsModal()" 
+                            class="flex items-center gap-x-2 text-xs font-medium hover:text-yellow-500 transition-colors">
+                        <i class="fa-solid fa-key"></i>
+                        <span class="hidden md:inline">API Connected</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="messages" class="flex-1 overflow-y-auto chat-container p-6 space-y-8 bg-zinc-50 dark:bg-zinc-950">
+                <!-- Welcome Screen or Messages populated by JS -->
+            </div>
+
+            <!-- Input Area -->
+            <div class="bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-5">
+                <div class="max-w-4xl mx-auto">
+                    <div class="relative">
+                        <textarea id="user-input" rows="1"
+                            class="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 focus:border-yellow-400 rounded-3xl py-5 px-7 pr-28 text-base resize-none focus:outline-none shadow-inner transition-all"
+                            placeholder="Message Lumina AI..."></textarea>
+                        
+                        <!-- Input Controls -->
+                        <div class="absolute bottom-4 right-6 flex items-center gap-x-3">
+                            <!-- Voice (demo) -->
+                            <button onclick="fakeVoiceInput()" 
+                                    class="w-9 h-9 flex items-center justify-center text-zinc-400 hover:text-yellow-500 transition-colors">
+                                <i class="fa-solid fa-microphone"></i>
+                            </button>
+                            
+                            <button onclick="sendMessage()" 
+                                    id="send-btn"
+                                    class="w-9 h-9 bg-yellow-500 hover:bg-yellow-600 transition-all text-white rounded-2xl flex items-center justify-center shadow-lg shadow-yellow-500/40">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center text-[10px] text-zinc-400 mt-4 flex items-center justify-center gap-x-1">
+                        <span>Lumina AI • Powered by OpenRouter</span>
+                        <span class="w-1 h-1 bg-green-400 rounded-full animate-pulse"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" onclick="if(event.target.id==='settings-modal') closeSettingsModal()" 
+         class="hidden fixed inset-0 bg-black/70 backdrop-blur-xl z-[999] flex items-center justify-center">
+        <div onclick="event.stopImmediatePropagation()" 
+             class="glass w-full max-w-md mx-4 rounded-3xl shadow-2xl">
+            <div class="px-8 pt-8 pb-6">
+                <div class="flex justify-between items-center mb-8">
+                    <div class="text-2xl font-semibold">API Configuration</div>
+                    <button onclick="closeSettingsModal()" class="text-3xl leading-none text-zinc-300 hover:text-zinc-500">×</button>
+                </div>
+                
+                <div class="space-y-8">
+                    <!-- API Key -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-zinc-500">OpenRouter API Key</label>
+                        <div class="relative">
+                            <input id="api-key-input" type="password" 
+                                   class="w-full bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 focus:border-yellow-400 rounded-2xl px-5 py-4 text-sm font-mono outline-none">
+                            <button onclick="toggleApiKeyVisibility(this)" 
+                                    class="absolute right-5 top-1/2 -translate-y-1/2 text-zinc-400">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-400 mt-2">Get free key at <a href="https://openrouter.ai/keys" target="_blank" class="underline">openrouter.ai/keys</a></p>
+                    </div>
+
+                    <!-- Model -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-zinc-500">Model</label>
+                        <select id="model-select" 
+                                class="w-full bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 focus:border-yellow-400 rounded-2xl px-5 py-4 text-sm outline-none">
+                            <option value="deepseek/deepseek-r1:free">DeepSeek R1 (Free)</option>
+                            <option value="google/gemini-2.0-flash-thinking-exp:free">Gemini 2.0 Flash Thinking (Free)</option>
+                            <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Free)</option>
+                            <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+                            <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+                        </select>
+                    </div>
+
+                    <!-- Global System Prompt -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-zinc-500">Default System Prompt</label>
+                        <textarea id="global-system-prompt" rows="3"
+                            class="w-full bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 focus:border-yellow-400 rounded-3xl px-5 py-4 text-sm resize-y outline-none"
+                            placeholder="You are Lumina, a helpful, truthful and futuristic AI..."></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-zinc-200 dark:border-zinc-700 px-8 py-6 flex gap-x-3">
+                <button onclick="closeSettingsModal()" 
+                        class="flex-1 py-4 text-sm font-medium rounded-3xl border border-zinc-300 dark:border-zinc-700">Cancel</button>
+                <button onclick="saveSettings()" 
+                        class="flex-1 py-4 text-sm font-medium bg-yellow-500 hover:bg-yellow-600 text-white rounded-3xl">Save &amp; Connect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SYSTEM PROMPT MODAL (per chat) -->
+    <div id="system-prompt-modal" onclick="if(event.target.id==='system-prompt-modal') closeSystemPromptModal()" 
+         class="hidden fixed inset-0 bg-black/70 backdrop-blur-xl z-[999] flex items-center justify-center">
+        <div onclick="event.stopImmediatePropagation()" 
+             class="glass w-full max-w-lg mx-4 rounded-3xl shadow-2xl">
+            <div class="px-8 pt-8 pb-6">
+                <div class="text-xl font-semibold mb-6 flex items-center gap-x-3">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>System Prompt for this chat</span>
+                </div>
+                
+                <textarea id="chat-system-prompt-input" rows="6"
+                    class="w-full bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 focus:border-yellow-400 rounded-3xl px-6 py-5 text-sm leading-relaxed outline-none"></textarea>
+                
+                <div class="text-xs text-zinc-400 mt-3 flex items-center gap-x-2">
+                    <i class="fa-solid fa-info-circle"></i>
+                    <span>This prompt will be prepended to every message in this conversation</span>
+                </div>
+            </div>
+            
+            <div class="border-t border-zinc-200 dark:border-zinc-700 px-8 py-6 flex gap-x-3">
+                <button onclick="closeSystemPromptModal()" 
+                        class="flex-1 py-4 text-sm font-medium rounded-3xl border border-zinc-300 dark:border-zinc-700">Cancel</button>
+                <button onclick="saveSystemPrompt()" 
+                        class="flex-1 py-4 text-sm font-medium bg-yellow-500 hover:bg-yellow-600 text-white rounded-3xl">Apply to Chat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 bg-zinc-900 text-white text-sm px-6 py-3 rounded-3xl shadow-2xl flex items-center gap-x-3">
+        <span id="toast-text"></span>
+    </div>
+
+    <script>
+        // ====================== TAILWIND INIT ======================
+        function initTailwind() {
+            // Tailwind CDN auto-scans classes
+        }
+
+        // ====================== STATE ======================
+        let state = {
+            chats: [],
+            currentChatId: null,
+            apiKey: '',
+            model: 'deepseek/deepseek-r1:free',
+            globalSystemPrompt: 'You are Lumina, an advanced, truthful and visionary AI assistant. You think step-by-step and provide insightful, future-forward answers.',
+            darkMode: false
+        }
+
+        let currentStreamingMessageIndex = -1
+
+        // ====================== LOCALSTORAGE ======================
+        function loadFromStorage() {
+            const saved = localStorage.getItem('luminaState')
+            if (saved) {
+                const parsed = JSON.parse(saved)
+                state = { ...state, ...parsed }
+            }
+            // Migrate old chats if needed
+            if (!Array.isArray(state.chats)) state.chats = []
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('luminaState', JSON.stringify({
+                chats: state.chats,
+                apiKey: state.apiKey,
+                model: state.model,
+                globalSystemPrompt: state.globalSystemPrompt,
+                darkMode: state.darkMode
+            }))
+        }
+
+        // ====================== UTILS ======================
+        function generateId() {
+            return 'chat-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5)
+        }
+
+        function showToast(message, duration = 2800) {
+            const toast = document.getElementById('toast')
+            const text = document.getElementById('toast-text')
+            text.textContent = message
+            toast.classList.remove('hidden')
+            toast.style.transform = 'translateY(0)'
+            setTimeout(() => {
+                toast.style.transform = 'translateY(80px)'
+                setTimeout(() => toast.classList.add('hidden'), 400)
+            }, duration)
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;")
+        }
+
+        // ====================== RENDER CHAT LIST ======================
+        function renderChatList() {
+            const container = document.getElementById('chat-list')
+            container.innerHTML = ''
+            
+            if (state.chats.length === 0) {
+                const empty = document.createElement('div')
+                empty.className = 'px-6 py-12 text-center'
+                empty.innerHTML = `
+                    <div class="mx-auto w-11 h-11 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-500 rounded-2xl flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-message"></i>
+                    </div>
+                    <p class="text-xs text-zinc-400">No conversations yet</p>
+                `
+                container.appendChild(empty)
+                return
+            }
+            
+            state.chats.forEach(chat => {
+                const isActive = chat.id === state.currentChatId
+                
+                const div = document.createElement('div')
+                div.className = `sidebar-link group flex items-center gap-x-3 px-5 py-4 rounded-3xl mb-1 cursor-pointer ${isActive ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-400' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}`
+                div.innerHTML = `
+                    <i class="fa-solid fa-message text-lg opacity-60"></i>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-medium text-sm truncate">${chat.title || 'Untitled Chat'}</div>
+                        <div class="text-[10px] text-zinc-400 truncate">${chat.messages.length} messages</div>
+                    </div>
+                `
+                div.onclick = () => {
+                    loadChat(chat.id)
+                    if (window.innerWidth < 768) toggleMobileSidebar()
+                }
+                container.appendChild(div)
+            })
+        }
+
+        // ====================== RENDER MESSAGES ======================
+        function renderMessages() {
+            const container = document.getElementById('messages')
+            const chat = state.chats.find(c => c.id === state.currentChatId)
+            
+            if (!chat || chat.messages.length === 0) {
+                renderWelcomeScreen()
+                return
+            }
+            
+            container.innerHTML = ''
+            
+            chat.messages.forEach((msg, index) => {
+                const bubble = document.createElement('div')
+                bubble.className = `flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} message-bubble`
+                
+                if (msg.role === 'user') {
+                    bubble.innerHTML = `
+                        <div class="max-w-[75%]">
+                            <div class="bg-yellow-500 text-white px-6 py-4 rounded-3xl rounded-tr-none text-[15px] leading-relaxed">
+                                ${escapeHtml(msg.content)}
+                            </div>
+                        </div>
+                    `
+                } else {
+                    const html = window.marked ? window.marked.parse(msg.content || '') : escapeHtml(msg.content || '')
+                    bubble.innerHTML = `
+                        <div class="max-w-[80%] flex gap-x-4">
+                            <div class="w-8 h-8 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-2xl flex-shrink-0 flex items-center justify-center text-white shadow-inner mt-1">
+                                <i class="fa-solid fa-brain text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="prose prose-zinc dark:prose-invert text-[15.2px] leading-relaxed bg-white dark:bg-zinc-900 px-6 py-5 rounded-3xl rounded-tl-none border border-zinc-100 dark:border-zinc-800">
+                                    ${html}
+                                </div>
+                            </div>
+                        </div>
+                    `
+                }
+                container.appendChild(bubble)
+            })
+            
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight
+        }
+
+        function renderWelcomeScreen() {
+            const container = document.getElementById('messages')
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full pt-20 text-center">
+                    <div class="w-20 h-20 bg-gradient-to-br from-yellow-400 via-amber-400 to-orange-500 rounded-3xl flex items-center justify-center mb-8 shadow-2xl shadow-yellow-500/40">
+                        <span class="text-white text-5xl">✦</span>
+                    </div>
+                    <h1 class="logo-font text-6xl font-semibold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-amber-500 mb-3">Lumina AI</h1>
+                    <p class="max-w-xs text-zinc-500 dark:text-zinc-400 text-lg">The future of intelligent conversation is here</p>
+                    
+                    <div class="mt-16 grid grid-cols-2 gap-4 max-w-md w-full">
+                        <button onclick="useSuggestion(this)" class="suggestion-btn bg-white dark:bg-zinc-900 hover:bg-yellow-50 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 p-5 rounded-3xl text-left transition-all">
+                            <span class="block text-xs font-medium text-yellow-500 mb-1">EXPLORE</span>
+                            <span class="text-sm">Explain quantum entanglement like I'm 15</span>
+                        </button>
+                        <button onclick="useSuggestion(this)" class="suggestion-btn bg-white dark:bg-zinc-900 hover:bg-yellow-50 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 p-5 rounded-3xl text-left transition-all">
+                            <span class="block text-xs font-medium text-yellow-500 mb-1">CREATE</span>
+                            <span class="text-sm">Write a sci-fi story set in 2075</span>
+                        </button>
+                    </div>
+                </div>
+            `
+        }
+
+        window.useSuggestion = function(el) {
+            const text = el.querySelector('span:last-child').textContent
+            const chat = state.chats.find(c => c.id === state.currentChatId)
+            if (!chat) newChat()
+            document.getElementById('user-input').value = text
+            sendMessage()
+        }
+
+        // ====================== CHAT MANAGEMENT ======================
+        function newChat() {
+            const newChatObj = {
+                id: generateId(),
+                title: 'New Conversation',
+                messages: [],
+                systemPrompt: state.globalSystemPrompt
+            }
+            state.chats.unshift(newChatObj)
+            state.currentChatId = newChatObj.id
+            saveToStorage()
+            renderChatList()
+            renderMessages()
+            document.getElementById('chat-title').innerHTML = `
+                <span>New Conversation</span>
+                <span class="text-xs bg-yellow-100 dark:bg-yellow-900 text-yellow-600 dark:text-yellow-400 px-2.5 py-0.5 rounded-full ml-3 font-mono text-[10px]">new</span>
+            `
+        }
+
+        function loadChat(id) {
+            state.currentChatId = id
+            saveToStorage()
+            renderChatList()
+            renderMessages()
+            
+            const chat = state.chats.find(c => c.id === id)
+            if (chat) {
+                document.getElementById('chat-title').textContent = chat.title || 'Untitled'
+            }
+        }
+
+        function deleteCurrentChat() {
+            if (!state.currentChatId) return
+            if (!confirm('Delete this conversation permanently?')) return
+            
+            state.chats = state.chats.filter(c => c.id !== state.currentChatId)
+            state.currentChatId = state.chats[0] ? state.chats[0].id : null
+            saveToStorage()
+            renderChatList()
+            renderMessages()
+        }
+
+        function renameCurrentChat() {
+            const chat = state.chats.find(c => c.id === state.currentChatId)
+            if (!chat) return
+            const newTitle = prompt('Rename conversation:', chat.title)
+            if (newTitle && newTitle.trim()) {
+                chat.title = newTitle.trim()
+                saveToStorage()
+                renderChatList()
+                document.getElementById('chat-title').textContent = chat.title
+            }
+        }
+
+        function showCurrentChatTitle() {
+            const chat = state.chats.find(c => c.id === state.currentChatId)
+            if (chat) alert('Current chat: ' + chat.title)
+        }
+
+        // ====================== SETTINGS ======================
+        function openSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('hidden')
+            document.getElementById('api-key-input').value = state.apiKey || ''
+            document.getElementById('model-select').value = state.model
+            document.getElementById('global-system-prompt').value = state.globalSystemPrompt
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden')
+        }
+
+        function toggleApiKeyVisibility(btn) {
+            const input = document.getElementById('api-key-input')
+            if (input.type === 'password') {
+                input.type = 'text'
+                btn.innerHTML = `<i class="fa-solid fa-eye-slash"></i>`
+            } else {
+                input.type = 'password'
+                btn.innerHTML = `<i class="fa-solid fa-eye"></i>`
+            }
+        }
+
+        function saveSettings() {
+            const key = document.getElementById('api-key-input').value.trim()
+            const model = document.getElementById('model-select').value
+            const globalPrompt = document.getElementById('global-system-prompt').value.trim()
+            
+            if (key) state.apiKey = key
+            state.model = model
+            if (globalPrompt) state.globalSystemPrompt = globalPrompt
+            
+            saveToStorage()
+            closeSettingsModal()
+            showToast('✅ Settings saved. Ready for deep conversations.')
+            
+            // Auto create first chat if none
+            if (state.chats.length === 0) {
+                newChat()
+            }
+        }
+
+        // ====================== SYSTEM PROMPT PER CHAT ======================
+        function openSystemPromptModal() {
+            const chat = state.chats.find(c => c.id === state.currentChatId)
+            if (!chat) {
+                showToast('Create a chat first')
+                return
+            }
+            document.getElementById('system-prompt-modal').classList.remove('hidden')
+            document.getElementById('chat-system-prompt-input').value = chat.systemPrompt || state.globalSystemPrompt
+        }
+
+        function closeSystemPromptModal() {
+            document.getElementById('system-prompt-modal').classList.add('hidden')
+        }
+
+        function saveSystemPrompt() {
+            const chat = state.chats.find(c => c.id === state.currentChatId)
+            if (!chat) return
+            chat.systemPrompt = document.getElementById('chat-system-prompt-input').value.trim() || state.globalSystemPrompt
+            saveToStorage()
+            closeSystemPromptModal()
+            showToast('System prompt updated for this chat')
+        }
+
+        // ====================== DARK MODE ======================
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode
+            if (state.darkMode) {
+                document.documentElement.classList.add('dark')
+            } else {
+                document.documentElement.classList.remove('dark')
+            }
+            saveToStorage()
+            updateDarkModeUI()
+        }
+
+        function updateDarkModeUI() {
+            const icon = document.getElementById('dark-icon')
+            const text = document.getElementById('dark-text')
+            if (state.darkMode) {
+                icon.classList.remove('fa-moon')
+                icon.classList.add('fa-sun')
+                text.textContent = 'Light Mode'
+            } else {
+                icon.classList.remove('fa-sun')
+                icon.classList.add('fa-moon')
+                text.textContent = 'Dark Mode'
+            }
+        }
+
+        // ====================== MOBILE SIDEBAR ======================
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar')
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full')
+            } else {
+                sidebar.classList.add('-translate-x-full')
+            }
+        }
+
+        // ====================== STREAMING RESPONSE ======================
+        async function streamAIResponse(chatId, userMessage) {
+            const chat = state.chats.find(c => c.id === chatId)
+            if (!chat || !state.apiKey) {
+                showToast('⚠️ Please set your OpenRouter API key in Settings')
+                return
+            }
+            
+            // Add user message already done in sendMessage
+            const assistantMessage = { role: 'assistant', content: '' }
+            chat.messages.push(assistantMessage)
+            currentStreamingMessageIndex = chat.messages.length - 1
+            renderMessages()
+            
+            const messagesForAPI = []
+            
+            // System prompt
+            if (chat.systemPrompt) {
+                messagesForAPI.push({ role: 'system', content: chat.systemPrompt })
+            }
+            
+            // History
+            chat.messages.forEach(m => {
+                if (m.role === 'user' || m.role === 'assistant') {
+                    messagesForAPI.push({ role: m.role, content: m.content })
+                }
+            })
+            
+            try {
+                const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${state.apiKey}`,
+                        'Content-Type': 'application/json',
+                        'HTTP-Referer': window.location.href,
+                        'X-Title': 'Lumina AI'
+                    },
+                    body: JSON.stringify({
+                        model: state.model,
+                        messages: messagesForAPI,
+                        stream: true
+                    })
+                })
+                
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`)
+                }
+                
+                const reader = res.body.getReader()
+                const decoder = new TextDecoder()
+                let buffer = ''
+                
+                while (true) {
+                    const { done, value } = await reader.read()
+                    if (done) break
+                    
+                    buffer += decoder.decode(value, { stream: true })
+                    
+                    const lines = buffer.split('\n')
+                    buffer = lines.pop() || ''
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const dataStr = line.slice(6)
+                            if (dataStr === '[DONE]') continue
+                            
+                            try {
+                                const parsed = JSON.parse(dataStr)
+                                const token = parsed.choices?.[0]?.delta?.content || ''
+                                if (token) {
+                                    assistantMessage.content += token
+                                    // Live update only the last message
+                                    const container = document.getElementById('messages')
+                                    const lastBubble = container.lastElementChild
+                                    if (lastBubble) {
+                                        const contentDiv = lastBubble.querySelector('.prose')
+                                        if (contentDiv) {
+                                            contentDiv.innerHTML = window.marked ? window.marked.parse(assistantMessage.content) : escapeHtml(assistantMessage.content)
+                                        }
+                                    }
+                                    container.scrollTop = container.scrollHeight
+                                }
+                            } catch(e) {}
+                        }
+                    }
+                }
+                
+                // Final save
+                saveToStorage()
+                renderChatList()
+                
+                // Auto-title first response
+                if (chat.title === 'New Conversation' && chat.messages.length >= 2) {
+                    chat.title = chat.messages[0].content.substring(0, 38) + (chat.messages[0].content.length > 38 ? '...' : '')
+                    saveToStorage()
+                    renderChatList()
+                    document.getElementById('chat-title').textContent = chat.title
+                }
+                
+            } catch (err) {
+                console.error(err)
+                showToast('❌ Streaming failed. Check API key and network.')
+                // Remove broken assistant message
+                chat.messages.pop()
+                renderMessages()
+            }
+        }
+
+        // ====================== SEND MESSAGE ======================
+        async function sendMessage() {
+            const input = document.getElementById('user-input')
+            const text = input.value.trim()
+            if (!text) return
+            
+            let chat = state.chats.find(c => c.id === state.currentChatId)
+            if (!chat) {
+                newChat()
+                chat = state.chats[0]
+            }
+            
+            // Add user message
+            chat.messages.push({ role: 'user', content: text })
+            input.value = ''
+            
+            // Auto resize textarea
+            input.style.height = 'auto'
+            
+            renderMessages()
+            renderChatList()
+            
+            // Stream AI response
+            await streamAIResponse(state.currentChatId, text)
+        }
+
+        // Fake voice input demo
+        function fakeVoiceInput() {
+            const input = document.getElementById('user-input')
+            const phrases = [
+                "Tell me about the future of AI",
+                "How does quantum computing work?",
+                "Write a haiku about the stars"
+            ]
+            input.value = phrases[Math.floor(Math.random()*phrases.length)]
+            showToast('🎤 Voice input simulated (demo)')
+        }
+
+        // ====================== TEXTAREA AUTO GROW ======================
+        function setupTextarea() {
+            const ta = document.getElementById('user-input')
+            ta.addEventListener('input', function () {
+                this.style.height = 'auto'
+                this.style.height = Math.min(this.scrollHeight, 180) + 'px'
+            })
+            
+            // Send on Enter (but allow Shift+Enter for newline)
+            ta.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    sendMessage()
+                }
+            })
+        }
+
+        // ====================== KEYBOARD SHORTCUTS ======================
+        function setupKeyboard() {
+            document.addEventListener('keydown', (e) => {
+                if (e.metaKey && e.key === 'k') {
+                    e.preventDefault()
+                    openSettingsModal()
+                }
+            })
+        }
+
+        // ====================== MAIN INITIALIZATION ======================
+        async function initializeApp() {
+            // Hide loader
+            const loader = document.getElementById('loading')
+            loader.style.opacity = '0'
+            setTimeout(() => { loader.style.display = 'none' }, 600)
+            
+            // Tailwind ready
+            initTailwind()
+            
+            // Load saved state
+            loadFromStorage()
+            
+            // Apply dark mode
+            if (state.darkMode) document.documentElement.classList.add('dark')
+            updateDarkModeUI()
+            
+            // Render everything
+            renderChatList()
+            
+            if (!state.currentChatId && state.chats.length > 0) {
+                state.currentChatId = state.chats[0].id
+            }
+            
+            if (state.currentChatId) {
+                renderMessages()
+                const currentChat = state.chats.find(c => c.id === state.currentChatId)
+                if (currentChat) {
+                    document.getElementById('chat-title').textContent = currentChat.title || 'Conversation'
+                }
+            } else {
+                renderWelcomeScreen()
+            }
+            
+            // Setup interactive elements
+            setupTextarea()
+            setupKeyboard()
+            
+            // Show welcome toast
+            if (!state.apiKey) {
+                setTimeout(() => {
+                    showToast('🔑 Set your OpenRouter API key to begin', 4200)
+                }, 1200)
+            }
+            
+            // Make marked available globally
+            window.marked = marked
+        }
+        
+        // ====================== START ======================
+        window.onload = initializeApp
+    </script>
+</body>
+</html>
